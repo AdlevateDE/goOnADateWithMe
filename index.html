@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>An invitation</title>
+
+<!-- Google Fonts: Fraunces (display, italic accents) + Inter (body) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    /* ---- palette ---- */
+    --night:#1c1136;
+    --dusk:#3a2150;
+    --plum:#6e2f54;
+    --rust:#a8443f;
+    --ember:#c9612f;
+    --amber:#ffab63;
+    --coral:#f56f6f;
+    --rose:#e36391;
+    --felt:#1f6e4c;
+    --felt-deep:#123f2c;
+    --cream:#fbf3e8;
+    --gold:#f3c677;
+    /* ---- layout tokens ---- */
+    --rail-h:22px;
+    --pad:12px;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--night);
+    color:var(--cream);
+    font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ============ BACKGROUND (fixed, full-bleed) ============ */
+  .bg{position:fixed;inset:0;z-index:-2;overflow:hidden}
+
+  .sky{
+    position:absolute;inset:0;
+    background:
+      radial-gradient(125% 65% at 50% 30%, rgba(255,184,112,.30), rgba(255,184,112,0) 58%),
+      linear-gradient(180deg,
+        var(--night)   0%,
+        var(--dusk)   18%,
+        #6e2f54       34%,
+        #a8443f       50%,
+        #c9612f       62%,
+        #2a6b4c       80%,
+        var(--felt-deep) 100%);
+  }
+
+  /* soft, blurred sun that rises on load */
+  .sun{
+    position:absolute;left:50%;top:39%;
+    width:min(82vw,460px);aspect-ratio:1;
+    transform:translate(-50%,-50%);
+    border-radius:50%;
+    background:radial-gradient(circle,
+      rgba(255,232,170,.95) 0%,
+      rgba(255,178,104,.70) 20%,
+      rgba(245,111,111,.28) 42%,
+      rgba(245,111,111,0)   64%);
+    filter:blur(6px);
+    animation:rise 1.8s cubic-bezier(.18,.72,.3,1) both;
+    will-change:transform,opacity;
+  }
+  @keyframes rise{
+    from{transform:translate(-50%,calc(-50% + 90px));opacity:0}
+    to  {transform:translate(-50%,-50%);opacity:1}
+  }
+
+  /* twinkling stars — top third only */
+  #stars{position:absolute;left:0;top:0;width:100%;height:34vh;overflow:hidden}
+  .star{
+    position:absolute;border-radius:50%;background:#fff;opacity:.3;
+    box-shadow:0 0 4px rgba(255,255,255,.8);
+    animation:twinkle 3s ease-in-out infinite;
+  }
+  @keyframes twinkle{
+    0%,100%{opacity:.15;transform:scale(.85)}
+    50%    {opacity:.9; transform:scale(1)}
+  }
+
+  /* billiard rail + corner pockets (bottom) */
+  .rail{
+    position:absolute;left:0;right:0;bottom:0;height:var(--rail-h);
+    background:linear-gradient(180deg,#caa15a 0%,#a07b3c 38%,#6e4f22 100%);
+    box-shadow:0 -3px 12px rgba(0,0,0,.4);
+  }
+  .rail::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,rgba(255,236,184,.05),rgba(255,236,184,.75),rgba(255,236,184,.05));
+  }
+  .pocket{
+    position:absolute;bottom:-5px;width:38px;height:38px;border-radius:50%;
+    background:radial-gradient(circle at 40% 34%,#2c2c2c,#000 72%);
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.5);
+  }
+  .pocket.left{left:5px}
+  .pocket.right{right:5px}
+
+  /* ============ STAGE / PAGES ============ */
+  main{position:relative;min-height:100dvh}
+  .page{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    text-align:center;
+    padding:clamp(20px,6vw,48px);
+    padding-bottom:calc(var(--rail-h) + 30px);
+    opacity:0;visibility:hidden;
+    transition:opacity .6s ease;
+    overflow-y:auto;-webkit-overflow-scrolling:touch;
+  }
+  .page.is-active{opacity:1;visibility:visible}
+
+  .stack{
+    display:flex;flex-direction:column;align-items:stretch;
+    gap:clamp(14px,3.2vw,22px);
+    max-width:640px;width:100%;
+    margin:auto;            /* centers vertically; scrolls gracefully if taller than screen */
+  }
+  /* children fill the column width so long text WRAPS instead of overflowing;
+     horizontal centering is handled by text-align / justify-content */
+  .stack > *{max-width:100%;min-width:0}
+
+  /* ---- typography ---- */
+  .eyebrow{
+    margin:0;color:var(--gold);
+    font-family:"Inter",sans-serif;font-weight:600;
+    font-size:clamp(.66rem,2.6vw,.78rem);
+    text-transform:uppercase;letter-spacing:.32em;
+    text-shadow:0 1px 10px rgba(28,17,54,.45);
+  }
+  h1{
+    margin:0;
+    font-family:"Fraunces",serif;font-weight:500;line-height:1.08;
+    font-size:clamp(1.9rem,7.4vw,3.4rem);
+    text-wrap:balance;
+    letter-spacing:.005em;
+    text-shadow:0 1px 16px rgba(28,17,54,.35);
+  }
+  h2{
+    margin:0;
+    font-family:"Fraunces",serif;font-weight:500;font-style:italic;line-height:1.12;
+    font-size:clamp(1.7rem,6.4vw,2.7rem);
+    text-wrap:balance;
+    text-shadow:0 1px 16px rgba(28,17,54,.35);
+  }
+  .i{font-style:italic;color:var(--amber)}
+
+  .lead{
+    margin:0;color:rgba(251,243,232,.88);
+    font-size:clamp(.98rem,3.4vw,1.12rem);line-height:1.5;
+    text-shadow:0 1px 10px rgba(28,17,54,.35);
+  }
+  .muted{color:rgba(251,243,232,.7)}
+  .small{font-size:clamp(.86rem,3vw,.98rem)}
+
+  /* stations row: emoji + label, separated by gold dots */
+  .stations{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+    gap:clamp(10px,3vw,18px);
+    font-size:clamp(.95rem,3.4vw,1.12rem);
+    color:var(--cream);
+  }
+  .stations .dot{color:var(--gold);font-size:.7em;opacity:.85}
+  .stations span{white-space:nowrap}
+
+  /* ---- buttons ---- */
+  .actions{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+    gap:14px;margin-top:6px;
+  }
+  .btn{
+    font-family:"Inter",sans-serif;font-weight:600;
+    font-size:clamp(.95rem,3.4vw,1.05rem);
+    border:0;cursor:pointer;
+    padding:15px 30px;border-radius:999px;
+    transition:transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .btn-yes{
+    color:#3a1c12;
+    background:linear-gradient(135deg,var(--amber),var(--coral));
+    box-shadow:0 8px 22px rgba(245,111,111,.32), 0 2px 6px rgba(0,0,0,.2);
+  }
+  .btn-yes:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(245,111,111,.42), 0 3px 8px rgba(0,0,0,.25)}
+  .btn-yes:active{transform:translateY(0)}
+
+  .btn-no{
+    color:var(--cream);
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.18);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    box-shadow:0 2px 10px rgba(0,0,0,.15);
+  }
+  /* once it starts running, it floats above everything */
+  .btn-no.is-floating{
+    position:fixed;left:0;top:0;margin:0;z-index:50;
+    transition:left .16s ease, top .16s ease, transform .18s ease;
+    pointer-events:auto;
+  }
+
+  /* focus visibility */
+  .btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+  /* ---- success page extras ---- */
+  .emoji{
+    font-size:clamp(3.4rem,15vw,5.2rem);line-height:1;
+    animation:pop .7s cubic-bezier(.2,1.5,.4,1) both;
+  }
+  @keyframes pop{
+    0%  {transform:scale(0)   rotate(-8deg);opacity:0}
+    60% {transform:scale(1.15) rotate(3deg);opacity:1}
+    100%{transform:scale(1)   rotate(0)}
+  }
+
+  .card{
+    margin-top:8px;width:100%;max-width:380px;align-self:center;
+    background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.16);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    border-radius:18px;
+    padding:20px 22px;
+    display:flex;flex-direction:column;gap:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25);
+    opacity:0;transform:translateY(12px);
+    transition:opacity .6s ease .5s, transform .6s ease .5s;
+  }
+  .page.is-active .card{opacity:1;transform:translateY(0)}
+  .card .row{
+    display:flex;align-items:center;gap:12px;
+    font-size:clamp(.95rem,3.4vw,1.06rem);
+    padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1);
+  }
+  .card .row:last-of-type{border-bottom:0;padding-bottom:0}
+  .card .row .ico{font-size:1.3em}
+  .card .closer{
+    margin:4px 0 0;text-align:center;color:var(--gold);
+    font-family:"Fraunces",serif;font-style:italic;
+    font-size:clamp(1rem,3.6vw,1.15rem);
+  }
+
+  /* ---- info button + meeting details (page 2) ---- */
+  .btn-info{
+    color:var(--cream);align-self:center;
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(243,198,119,.4);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    box-shadow:0 2px 10px rgba(0,0,0,.15);
+  }
+  .btn-info:hover{transform:translateY(-2px);background:rgba(255,255,255,.13)}
+  .btn-info:active{transform:translateY(0)}
+  .btn-info .ico{font-size:1.05em}
+  .btn-info[aria-expanded="true"]{border-color:rgba(243,198,119,.75);background:rgba(255,255,255,.12)}
+
+  .meet{
+    width:100%;max-width:380px;align-self:center;
+    overflow:hidden;max-height:0;opacity:0;
+    transition:max-height .45s ease, opacity .4s ease;
+  }
+  .meet.is-open{max-height:440px;opacity:1}
+  .meet-inner{
+    background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.16);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    border-radius:18px;padding:18px 20px;
+    display:flex;flex-direction:column;gap:13px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25);
+  }
+  .meet-row{
+    display:flex;align-items:center;gap:12px;text-align:left;
+    font-size:clamp(.95rem,3.4vw,1.06rem);color:var(--cream);
+  }
+  .meet-row .ico{font-size:1.2em;width:1.5em;text-align:center;flex:none}
+  .btn-map{
+    margin-top:3px;width:100%;min-height:50px;
+    color:#3a1c12;text-decoration:none;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:linear-gradient(135deg,var(--gold),var(--amber));
+    box-shadow:0 8px 22px rgba(243,198,119,.32), 0 2px 6px rgba(0,0,0,.2);
+  }
+  .btn-map:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(243,198,119,.42), 0 3px 8px rgba(0,0,0,.25)}
+  .btn-map:active{transform:translateY(0)}
+
+  /* ============ REDUCED MOTION — animations off, dodge gag stays ============ */
+  @media (prefers-reduced-motion: reduce){
+    .sun{animation:none}
+    .star{animation:none;opacity:.55}
+    .emoji{animation:none}
+    .page{transition:none}
+    .card{transition:none}
+    .meet{transition:none}
+    .btn{transition:none}
+    .btn-no.is-floating{transition:none}
+    .btn-yes:hover,.btn-info:hover,.btn-map:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+
+  <!-- fixed full-bleed background -->
+  <div class="bg" aria-hidden="true">
+    <div class="sky"></div>
+    <div class="sun"></div>
+    <div id="stars"></div>
+    <div class="rail"></div>
+    <div class="pocket left"></div>
+    <div class="pocket right"></div>
+  </div>
+
+  <main>
+    <!-- ====================== PAGE 1 — INVITATION ====================== -->
+    <section id="page1" class="page is-active">
+      <div class="stack">
+        <p class="eyebrow">A small question</p>
+        <h1>Would you be up for <span class="i">something&nbsp;nice</span> tonight?</h1>
+
+        <div class="stations" aria-label="Dinner, Sunset, Billiards">
+          <span>🍷 Dinner</span>
+          <span class="dot">●</span>
+          <span>🌅 Sunset</span>
+          <span class="dot">●</span>
+          <span>🎱 Billiards</span>
+        </div>
+
+        <p class="lead">I'd love to spend the evening with you.</p>
+
+        <div class="actions">
+          <button id="yesBtn" class="btn btn-yes" type="button">Yes, I'd love to</button>
+          <button id="noBtn"  class="btn btn-no"  type="button">No</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== PAGE 2 — SUCCESS ====================== -->
+    <!--
+      DE alternative for the success copy (swap with the EN block below if wanted):
+        H2:  Freut mich, dass du dich für ein Treffen entschieden hast.
+        line: Sehr toxische Entscheidung 😉 — aber du wirst es nicht bereuen.
+        warn: Apropos Billard… sei gewarnt. 😏
+        closer: Bis heute Abend.
+    -->
+    <section id="page2" class="page">
+      <div class="stack">
+        <div class="emoji">😏</div>
+        <h2>Glad you decided to meet up.</h2>
+        <p class="lead">A very toxic decision 😉 — but you won't regret it.</p>
+        <p class="lead small muted">Oh, and about billiards… I'm warning you. Be prepared. 😏</p>
+
+        <div class="card">
+          <div class="row"><span class="ico">🍷</span><span>Dinner</span></div>
+          <div class="row"><span class="ico">🌅</span><span>Sunset</span></div>
+          <div class="row"><span class="ico">🎱</span><span>Billiards</span></div>
+          <p class="closer">See you tonight.</p>
+        </div>
+
+        <button id="infoBtn" class="btn btn-info" type="button" aria-expanded="false" aria-controls="meetInfo">
+          <span class="ico" aria-hidden="true">ℹ️</span> More info — where we meet
+        </button>
+
+        <div id="meetInfo" class="meet">
+          <div class="meet-inner">
+            <div class="meet-row"><span class="ico" aria-hidden="true">🕕</span><span>6:00 PM</span></div>
+            <div class="meet-row"><span class="ico" aria-hidden="true">🪑</span><span>Table B8</span></div>
+            <div class="meet-row"><span class="ico" aria-hidden="true">🔖</span><span>Reservation: Benjamin</span></div>
+            <a class="btn btn-map" href="https://maps.app.goo.gl/KKTgJBnDNAn5dvJ67" target="_blank" rel="noopener noreferrer">
+              <span aria-hidden="true">📍</span> Open in Google Maps
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- stars (top third) ---------- */
+  var starsEl = document.getElementById('stars');
+  var N = 44, buf = '';
+  for (var i = 0; i < N; i++){
+    var left  = (Math.random() * 100).toFixed(2);
+    var top   = (Math.random() * 100).toFixed(2);
+    var size  = (1 + Math.random() * 2).toFixed(2);
+    var delay = (Math.random() * 4).toFixed(2);
+    var dur   = (2.5 + Math.random() * 3).toFixed(2);
+    buf += '<span class="star" style="left:' + left + '%;top:' + top + '%;width:' +
+           size + 'px;height:' + size + 'px;animation-delay:' + delay +
+           's;animation-duration:' + dur + 's"></span>';
+  }
+  starsEl.innerHTML = buf;
+
+  /* ---------- page transition (Yes) ---------- */
+  var page1 = document.getElementById('page1');
+  var page2 = document.getElementById('page2');
+  document.getElementById('yesBtn').addEventListener('click', function(){
+    page1.classList.remove('is-active');
+    page2.classList.add('is-active');
+  });
+
+  /* ---------- info button: reveal "where we meet" details ---------- */
+  var infoBtn  = document.getElementById('infoBtn');
+  var meetInfo = document.getElementById('meetInfo');
+  if (infoBtn && meetInfo){
+    infoBtn.addEventListener('click', function(){
+      var open = meetInfo.classList.toggle('is-open');
+      infoBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open){
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // scroll the revealed details into view on small phone screens
+        setTimeout(function(){
+          meetInfo.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' });
+        }, reduce ? 0 : 220);
+      }
+    });
+  }
+
+  /* ---------- the dodging "No" button ---------- */
+  var noBtn = document.getElementById('noBtn');
+  var LOOP  = ['No', 'Sure?', 'Try again', 'Nice try', 'Catch me first 😄'];
+  var dodges = 0, floating = false, lastDodge = 0;
+
+  function viewport(){
+    var vv = window.visualViewport;
+    return {
+      w:    vv ? vv.width      : window.innerWidth,
+      h:    vv ? vv.height     : window.innerHeight,
+      offX: vv ? vv.offsetLeft : 0,
+      offY: vv ? vv.offsetTop  : 0
+    };
+  }
+
+  function railClearance(){
+    var raw = getComputedStyle(document.documentElement).getPropertyValue('--rail-h');
+    var h = parseFloat(raw);
+    return (isNaN(h) ? 22 : h) + 16; // keep a margin above the bottom rail
+  }
+
+  function dodge(){
+    // 1) change the text FIRST (endless 5-loop, restarts after the 5th)
+    dodges++;
+    noBtn.textContent = LOOP[dodges % LOOP.length];
+
+    // 2) detach to fixed positioning on first dodge (seed from current spot)
+    if (!floating){
+      var r = noBtn.getBoundingClientRect();
+      noBtn.classList.add('is-floating');
+      noBtn.style.left = r.left + 'px';
+      noBtn.style.top  = r.top  + 'px';
+      floating = true;
+    }
+
+    // 3) measure AFTER the text changed (width may have grown)
+    var w = noBtn.offsetWidth;
+    var h = noBtn.offsetHeight;
+
+    // 4) viewport via visualViewport
+    var vp = viewport();
+    var pad = 12;
+    var clearBottom = railClearance();
+
+    // 5) bounds — hard clamp so it can NEVER leave the visible screen
+    var minX = pad, maxX = vp.w - w - pad;
+    var minY = pad, maxY = vp.h - h - pad - clearBottom;
+    if (maxX < minX) maxX = minX;
+    if (maxY < minY) maxY = minY;
+
+    // 6) random target inside bounds, clamped
+    var x = minX + Math.random() * (maxX - minX);
+    var y = minY + Math.random() * (maxY - minY);
+    x = Math.max(minX, Math.min(maxX, x));
+    y = Math.max(minY, Math.min(maxY, y));
+
+    // 7) apply (+ visual-viewport offset for pinch-zoom correctness)
+    noBtn.style.left = (x + vp.offX) + 'px';
+    noBtn.style.top  = (y + vp.offY) + 'px';
+  }
+
+  // proximity dodge (mouse gets within ~90px of the button centre)
+  window.addEventListener('mousemove', function(e){
+    var now = Date.now();
+    if (now - lastDodge < 120) return;           // glide, don't teleport every frame
+    var r = noBtn.getBoundingClientRect();
+    var cx = r.left + r.width / 2;
+    var cy = r.top  + r.height / 2;
+    var dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+    if (dist < 90){ lastDodge = now; dodge(); }
+  });
+
+  // every direct attempt (touch / click / focus / hover) is blocked + triggers a dodge
+  ['pointerdown', 'touchstart', 'mousedown', 'click', 'mouseenter', 'focus'].forEach(function(evt){
+    noBtn.addEventListener(evt, function(e){
+      e.preventDefault();
+      if (evt === 'focus') noBtn.blur();
+      lastDodge = Date.now();
+      dodge();
+    }, { passive:false });
+  });
+
+  // keep the floating button on-screen when the viewport changes (rotate / resize / zoom)
+  function reclamp(){
+    if (!floating) return;
+    var w = noBtn.offsetWidth, h = noBtn.offsetHeight;
+    var vp = viewport(), pad = 12, clearBottom = railClearance();
+    var curX = (parseFloat(noBtn.style.left) || 0) - vp.offX;
+    var curY = (parseFloat(noBtn.style.top)  || 0) - vp.offY;
+    var minX = pad, maxX = Math.max(pad, vp.w - w - pad);
+    var minY = pad, maxY = Math.max(pad, vp.h - h - pad - clearBottom);
+    curX = Math.max(minX, Math.min(maxX, curX));
+    curY = Math.max(minY, Math.min(maxY, curY));
+    noBtn.style.left = (curX + vp.offX) + 'px';
+    noBtn.style.top  = (curY + vp.offY) + 'px';
+  }
+  window.addEventListener('resize', reclamp);
+  if (window.visualViewport){
+    window.visualViewport.addEventListener('resize', reclamp);
+    window.visualViewport.addEventListener('scroll', reclamp);
+  }
+})();
+</script>
+</body>
+</html>
